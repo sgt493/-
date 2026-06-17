@@ -1,0 +1,380 @@
+/* ========== 全局样式 ========== */
+
+/* 防止 Vue 模板闪烁：Vue 编译完成前隐藏整个 app */
+[v-cloak] {
+  display: none !important;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+  --primary: #ff6b35;
+  --primary-light: #fff0e8;
+  --success: #07c160;
+  --warning: #ff976a;
+  --danger: #ee0a24;
+  --bg: #f7f8fa;
+  --card-bg: #ffffff;
+  --text: #323233;
+  --text-light: #969799;
+  --border: #ebedf0;
+  --radius: 12px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== 页面容器 ========== */
+.page-container {
+  padding-bottom: 80px;
+}
+
+/* ========== 分类标签 ========== */
+.category-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.category-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.category-tag {
+  flex-shrink: 0;
+  padding: 6px 16px;
+  border-radius: 20px;
+  background: var(--card-bg);
+  font-size: 13px;
+  color: var(--text-light);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.category-tag.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* ========== 拼单卡片 ========== */
+.group-list {
+  padding: 0 12px;
+}
+
+.group-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.group-card:active {
+  transform: scale(0.98);
+}
+
+.group-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.group-type-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.type-奶茶 { background: #ffe0e0; color: #e87461; }
+.type-超市 { background: #e0f0ff; color: #4a90d9; }
+.type-快递代取 { background: #fff3e0; color: #ff9800; }
+.type-自定义 { background: #e8f5e9; color: #4caf50; }
+
+.group-status {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.group-status.进行中 { background: #e8f5e9; color: var(--success); }
+.group-status.已完成 { background: #f5f5f5; color: var(--text-light); }
+.group-status.已取消 { background: #ffebee; color: var(--danger); }
+
+.group-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 10px;
+}
+
+.group-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.group-progress .progress-text {
+  font-size: 12px;
+  color: var(--primary);
+  white-space: nowrap;
+  min-width: 50px;
+  text-align: right;
+}
+
+/* ========== 悬浮创建按钮 ========== */
+.fab-create {
+  position: fixed;
+  bottom: 24px;
+  right: 20px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(255,107,53,0.4);
+  cursor: pointer;
+  z-index: 100;
+  transition: transform 0.2s;
+}
+
+.fab-create:active {
+  transform: scale(0.9);
+}
+
+/* ========== 创建页 ========== */
+.page-create {
+  padding-bottom: 40px;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+
+/* ========== 详情页 ========== */
+.detail-header {
+  background: linear-gradient(135deg, var(--primary), #ff976a);
+  color: #fff;
+  padding: 20px 16px;
+  margin-bottom: 8px;
+}
+
+.detail-header h2 {
+  font-size: 20px;
+  margin: 10px 0;
+}
+
+.detail-header .group-type-badge {
+  font-size: 12px;
+}
+
+.detail-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  opacity: 0.9;
+  margin-bottom: 12px;
+}
+
+.detail-progress-section {
+  margin-bottom: 10px;
+}
+
+.detail-progress-section .progress-text {
+  font-size: 12px;
+  opacity: 0.9;
+  margin-top: 4px;
+  display: inline-block;
+}
+
+.countdown {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.countdown.expired {
+  color: #ffcccc;
+}
+
+.goods-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.goods-item:last-child {
+  border-bottom: none;
+}
+
+.goods-name {
+  font-size: 15px;
+}
+
+.goods-price {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.discount-info {
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--danger);
+  background: #fff8f6;
+}
+
+/* ========== 参与者列表 ========== */
+.participant-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.participant-row:last-child {
+  border-bottom: none;
+}
+
+.participant-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 80px;
+}
+
+.participant-avatar {
+  font-size: 24px;
+}
+
+.participant-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.participant-choice {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 8px;
+}
+
+.choice-tag {
+  padding: 2px 8px;
+  background: var(--primary-light);
+  color: var(--primary);
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.participant-amount {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--primary);
+  min-width: 50px;
+  text-align: right;
+}
+
+/* ========== 底部操作栏 ========== */
+.detail-actions {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 16px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: var(--card-bg);
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+}
+
+/* ========== 结算页 ========== */
+.settle-summary {
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+  background: #fff8f6;
+}
+
+.settle-summary p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text);
+}
+
+.settle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settle-row:last-child {
+  border-bottom: none;
+}
+
+.settle-name {
+  font-weight: 500;
+  min-width: 60px;
+}
+
+.settle-items {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-light);
+  margin: 0 8px;
+}
+
+.settle-amount {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+/* ========== 响应式适配 ========== */
+@media (min-width: 768px) {
+  .page-container {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+  .detail-actions {
+    max-width: 500px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .fab-create {
+    right: calc(50% - 230px);
+  }
+}

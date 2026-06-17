@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>拼一下 - 校园拼单平台</title>
+  <!-- Vant 样式 -->
+  <link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/vant@4/lib/index.css">
+  <!-- 自定义样式 -->
+  <link rel="stylesheet" href="css/style.css">
+  <!-- 防止模板闪烁：内联确保第一时间生效 -->
+  <style>[v-cloak] { display: none !important; }</style>
+</head>
+<body>
+  <div id="app" v-cloak>
+    <!-- 顶部导航 -->
+    <van-nav-bar
+      :title="pageTitle"
+      :left-text="showBack ? '返回' : ''"
+      :left-arrow="showBack"
+      @click-left="goBack"
+      fixed
+      placeholder
+    >
+      <template #right v-if="currentRoute === 'home'">
+        <van-icon name="add-o" size="22" @click="navigateTo('create')"></van-icon>
+      </template>
+    </van-nav-bar>
+
+    <!-- 页面容器 -->
+    <div class="page-container">
+
+      <!-- ========== 首页/广场页 ========== -->
+      <div v-show="currentRoute === 'home'" class="page-home">
+        <!-- 搜索栏 -->
+        <van-search
+          v-model="searchKeyword"
+          placeholder="搜索拼单..."
+          shape="round"
+          @search="onSearch"
+        ></van-search>
+
+        <!-- 分类筛选 -->
+        <div class="category-tabs">
+          <span
+            v-for="cat in categories"
+            :key="cat.value"
+            class="category-tag"
+            :class="{ active: activeCategory === cat.value }"
+            @click="activeCategory = cat.value"
+          >{{ cat.label }}</span>
+        </div>
+
+        <!-- 拼单列表 -->
+        <div class="group-list" v-if="filteredGroups.length > 0">
+          <div
+            v-for="group in filteredGroups"
+            :key="group.id"
+            class="group-card"
+            @click="navigateTo('detail', group.id)"
+          >
+            <div class="group-card-header">
+              <span class="group-type-badge" :class="'type-' + group.type">{{ typeLabel(group.type) }}</span>
+              <span class="group-status" :class="group.status">{{ statusLabel(group.status) }}</span>
+            </div>
+            <h3 class="group-title">{{ group.title }}</h3>
+            <div class="group-meta">
+              <span>👤 {{ group.initiator }}</span>
+              <span class="group-deadline">⏰ {{ formatDeadline(group.deadline) }}</span>
+            </div>
+            <div class="group-progress">
+              <van-progress :percentage="groupProgress(group)" stroke-color="#ff6b35"></van-progress>
+              <span class="progress-text">{{ group.participants.length }}/{{ group.targetCount }} 人</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <van-empty v-else description="暂无拼单，快来发起第一个吧！"></van-empty>
+
+        <!-- 底部创建按钮（移动端悬浮） -->
+        <div class="fab-create" @click="navigateTo('create')">
+          <van-icon name="add" size="24" color="#fff"></van-icon>
+        </div>
+      </div>
+
+      <!-- ========== 创建拼单页 ========== -->
+      <div v-show="currentRoute === 'create'" class="page-create">
+        <van-form @submit="createGroup">
+          <van-cell-group inset title="基本信息">
+            <van-field
+              v-model="createForm.title"
+              name="title"
+              label="拼单标题"
+              placeholder="如：茶百道奶茶拼单"
+              :rules="[{ required: true, message: '请输入标题' }]"
+            ></van-field>
+            <van-field
+              v-model="createForm.initiator"
+              name="initiator"
+              label="发起人"
+              placeholder="你的昵称"
+              :rules="[{ required: true, message: '请输入昵称' }]"
+            ></van-field>
+            <van-field
+              name="type"
+              label="拼单类型"
+              readonly
+              :model-value="typeLabel(createForm.type)"
+              @click="showTypePicker = true"
+              :rules="[{ required: true }]"
+            ></van-field>
+            <van-field
+              v-model="createForm.targetCount"
+              name="targetCount"
+              label="目标人数"
+              type="digit"
+              placeholder="至少几人成团"
+            ></van-field>
+            <van-field
+              name="deadline"
+              label="截止时间"
+              readonly
+              :model-value="createForm.deadline || '点击选择'"
+              @click="showDeadlinePicker = true; deadlinePickerTarget = 'create'"
+            ></van-field>
+          </van-cell-group>
+
+          <!-- 商品/选项 -->
+          <van-cell-group inset title="商品选项" style="margin-top: 16px;">
+            <div v-for="(item, idx) in createForm.items" :key="idx" class="item-row">
+              <van-field v-model="item.name" :label="'商品' + (idx + 1)" placeholder="名称"></van-field>
+              <van-field v-model="item.price" label="单价(元)" type="number" placeholder="0.00"></van-field>
+              <van-icon name="delete-o" size="20" color="#ee0a24" @click="removeItem(idx)" style="margin-left: 8px;"></van-icon>
+            </div>
+            <van-button type="primary" size="small" plain block @click="addItem" style="margin: 8px 16px;">
+              + 添加商品选项
+            </van-button>
+          </van-cell-group>
+
+          <!-- 满减优惠 -->
+          <van-cell-group inset title="优惠规则（可选）" style="margin-top: 16px;">
+            <van-field v-model="createForm.discountDesc" label="优惠描述" placeholder="如：满24减10"></van-field>
+            <van-field v-model="createForm.discountAmount" label="优惠金额" type="number" placeholder="0.00"></van-field>
+            <van-field v-model="createForm.deliveryFee" label="配送费" type="number" placeholder="0.00"></van-field>
+          </van-cell-group>
+
+          <div style="margin: 24px 16px;">
+            <van-button type="primary" block native-type="submit" round>发起拼单</van-button>
+          </div>
+        </van-form>
+      </div>
+
+      <!-- ========== 拼单详情页 ========== -->
+      <div v-show="currentRoute === 'detail'" class="page-detail" v-if="currentGroup">
+        <!-- 拼单信息卡片 -->
+        <div class="detail-header">
+          <span class="group-type-badge" :class="'type-' + currentGroup.type">{{ typeLabel(currentGroup.type) }}</span>
+          <h2>{{ currentGroup.title }}</h2>
+          <div class="detail-meta">
+            <span>发起人：{{ currentGroup.initiator }}</span>
+            <span>截止：{{ formatDeadline(currentGroup.deadline) }}</span>
+          </div>
+          <div class="detail-progress-section">
+            <van-progress :percentage="groupProgress(currentGroup)" stroke-color="#ff6b35"></van-progress>
+            <span class="progress-text">{{ currentGroup.participants.length }}/{{ currentGroup.targetCount }} 人已参加</span>
+          </div>
+          <van-count-down :time="timeRemaining(currentGroup)" format="HH:mm:ss" v-if="timeRemaining(currentGroup) > 0">
+            <template #default="timeData">
+              <span class="countdown">剩余 {{ timeData.hours }}:{{ timeData.minutes }}:{{ timeData.seconds }}</span>
+            </template>
+          </van-count-down>
+          <span class="countdown expired" v-else-if="currentGroup.status === '进行中'">已截止</span>
+        </div>
+
+        <!-- 商品选项列表 -->
+        <van-cell-group inset title="可选商品" style="margin-top: 16px;">
+          <div v-for="(item, idx) in currentGroup.items" :key="idx" class="goods-item">
+            <div class="goods-info">
+              <span class="goods-name">{{ item.name }}</span>
+              <span class="goods-price">¥{{ item.price }}</span>
+            </div>
+          </div>
+          <div class="discount-info" v-if="currentGroup.discountAmount">
+            优惠：{{ currentGroup.discountDesc || '满减' }} -¥{{ currentGroup.discountAmount }}
+          </div>
+          <div class="discount-info" v-if="currentGroup.deliveryFee">
+            配送费：¥{{ currentGroup.deliveryFee }}
+          </div>
+        </van-cell-group>
+
+        <!-- 参与者列表 -->
+        <van-cell-group inset style="margin-top: 16px;">
+          <template #title>参与者（{{ currentGroup.participants.length }}人）</template>
+          <div v-for="(p, idx) in currentGroup.participants" :key="idx" class="participant-row">
+            <div class="participant-info">
+              <span class="participant-avatar">😊</span>
+              <span class="participant-name">{{ p.name }}</span>
+            </div>
+            <div class="participant-choice">
+              <span v-for="c in p.choices" :key="c" class="choice-tag">{{ c }}</span>
+            </div>
+            <span class="participant-amount">¥{{ calcParticipantAmount(currentGroup, p) }}</span>
+          </div>
+          <van-empty v-if="currentGroup.participants.length === 0" description="还没有人参加，快来加入吧！"></van-empty>
+        </van-cell-group>
+
+        <!-- 底部操作栏 -->
+        <div class="detail-actions">
+          <van-button type="primary" block round @click="showJoinPopup = true"
+            v-if="currentGroup.status === '进行中' && currentGroup.initiator !== currentUser">
+            我要参团
+          </van-button>
+          <div v-if="currentGroup.status === '进行中' && currentGroup.initiator === currentUser" style="display:flex; gap:8px;">
+            <van-button type="warning" block round @click="finishGroup">结束拼单</van-button>
+            <van-button type="default" block round @click="openManagePanel">管理拼单</van-button>
+          </div>
+          <van-button type="default" block round @click="navigateTo('settle', currentGroup.id)"
+            v-if="currentGroup.status === '已完成'">
+            查看结算单
+          </van-button>
+        </div>
+      </div>
+
+      <!-- ========== 结算页 ========== -->
+      <div v-show="currentRoute === 'settle'" class="page-settle" v-if="currentGroup">
+        <van-cell-group inset title="结算明细">
+          <div class="settle-summary">
+            <p>拼单：{{ currentGroup.title }}</p>
+            <p>总金额：¥{{ totalAmount }}</p>
+            <p v-if="currentGroup.discountAmount">优惠：-¥{{ currentGroup.discountAmount }}</p>
+            <p v-if="currentGroup.deliveryFee">配送费：¥{{ currentGroup.deliveryFee }}</p>
+          </div>
+          <div v-for="(p, idx) in currentGroup.participants" :key="idx" class="settle-row">
+            <span class="settle-name">{{ p.name }}</span>
+            <span class="settle-items">{{ p.choices.join('、') }}</span>
+            <span class="settle-amount">¥{{ calcParticipantAmount(currentGroup, p) }}</span>
+          </div>
+        </van-cell-group>
+        <div style="margin: 24px 16px;">
+          <van-button type="primary" block round @click="shareSettlement">复制结算信息</van-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 弹窗组件 ========== -->
+    <!-- 类型选择器 -->
+    <van-popup v-model:show="showTypePicker" position="bottom" round>
+      <van-picker
+        :columns="typeColumns"
+        @confirm="onTypeConfirm"
+        @cancel="showTypePicker = false"
+      ></van-picker>
+    </van-popup>
+
+    <!-- 截止时间选择器 -->
+    <van-popup v-model:show="showDeadlinePicker" position="bottom" round>
+      <van-date-picker
+        type="datetime"
+        :min-date="minDate"
+        @confirm="onDeadlineConfirm"
+        @cancel="showDeadlinePicker = false"
+      ></van-date-picker>
+    </van-popup>
+
+    <!-- 参团弹窗 -->
+    <van-popup v-model:show="showJoinPopup" position="bottom" round :style="{ padding: '20px' }">
+      <h3 style="margin-bottom: 16px;">选择你要的商品</h3>
+      <van-checkbox-group v-model="joinForm.choices">
+        <van-cell-group inset>
+          <van-cell v-for="(item, idx) in (currentGroup ? currentGroup.items : [])" :key="idx" :title="item.name" :label="'¥' + item.price" clickable @click="toggleChoice(idx)">
+            <template #right-icon>
+              <van-checkbox :name="item.name"></van-checkbox>
+            </template>
+          </van-cell>
+        </van-cell-group>
+      </van-checkbox-group>
+      <van-field v-model="joinForm.name" label="你的昵称" placeholder="请输入昵称"></van-field>
+      <van-field v-model="joinForm.note" label="备注" placeholder="口味/规格要求等"></van-field>
+      <div style="text-align: center; color: #ff6b35; margin: 8px 0;">
+        预估应付：¥{{ previewJoinAmount }}
+      </div>
+      <van-button type="primary" block round @click="joinGroup" style="margin-top: 12px;">确认加入</van-button>
+    </van-popup>
+
+    <!-- 管理弹窗（发起者视角） -->
+    <van-popup v-model:show="showManagePanel" position="bottom" round :style="{ padding: '20px', maxHeight: '80vh', overflowY: 'auto' }">
+      <h3 style="margin-bottom: 16px;">管理拼单</h3>
+
+      <!-- 编辑拼单信息 -->
+      <van-cell-group inset title="编辑基本信息">
+        <van-field v-model="editForm.title" label="标题" placeholder="拼单标题"></van-field>
+        <van-field v-model="editForm.targetCount" label="目标人数" type="digit"></van-field>
+        <van-field
+          label="截止时间"
+          readonly
+          :model-value="editForm.deadline ? Utils.formatDeadline(editForm.deadline) : '点击修改'"
+          @click="showDeadlinePicker = true; deadlinePickerTarget = 'edit'"
+        ></van-field>
+      </van-cell-group>
+
+      <van-cell-group inset title="优惠规则" style="margin-top: 16px;">
+        <van-field v-model="editForm.discountDesc" label="优惠描述" placeholder="如：满24减10"></van-field>
+        <van-field v-model="editForm.discountAmount" label="优惠金额" type="number"></van-field>
+        <van-field v-model="editForm.deliveryFee" label="配送费" type="number"></van-field>
+      </van-cell-group>
+
+      <!-- 参与者管理 -->
+      <van-cell-group inset title="参与者管理（点击移除）" style="margin-top: 16px;">
+        <van-cell
+          v-for="(p, idx) in (currentGroup ? currentGroup.participants : [])"
+          :key="idx"
+          :title="p.name"
+          :label="p.choices.join('、') + (p.note ? ' | 备注：' + p.note : '')"
+          clickable
+          @click="removeParticipant(idx)"
+        >
+          <template #right-icon>
+            <van-icon name="delete-o" color="#ee0a24"></van-icon>
+          </template>
+        </van-cell>
+        <van-empty v-if="currentGroup && currentGroup.participants.length === 0" description="暂无参与者"></van-empty>
+        <!-- 手动添加参与者 -->
+        <div style="display: flex; gap: 8px; padding: 12px 16px; align-items: center;">
+          <van-field v-model="manualAddName" placeholder="输入昵称添加" style="flex:1;"></van-field>
+          <van-button type="primary" size="small" @click="manualAddParticipant">添加</van-button>
+        </div>
+      </van-cell-group>
+
+      <div style="display: flex; gap: 8px; margin: 20px 0 8px;">
+        <van-button type="default" block round @click="closeManagePanel">取消</van-button>
+        <van-button type="primary" block round @click="saveEdit">保存修改</van-button>
+      </div>
+      <div style="text-align: center; margin-top: 8px;">
+        <span style="font-size: 12px; color: #969799;">
+          💡 当前拼单状态：{{ currentGroup ? statusLabel(currentGroup.status) : '' }}
+        </span>
+      </div>
+    </van-popup>
+  </div>
+
+  <!-- Vue 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Vant 4 CDN -->
+  <script src="https://fastly.jsdelivr.net/npm/vant@4/lib/vant.min.js"></script>
+  <!-- 工具函数 -->
+  <script src="js/store.js"></script>
+  <script src="js/utils.js"></script>
+  <!-- 主应用 -->
+  <script src="js/app.js"></script>
+</body>
+</html>
